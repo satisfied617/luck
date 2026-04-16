@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>행운을 잡아줘! 룰렛</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #f0f9eb;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            background: #ffffff;
+            border: 8px solid #8bc34a;
+            border-radius: 40px;
+            padding: 20px;
+            box-shadow: 0 20px 0 #689f38;
+            position: relative;
+            text-align: center;
+        }
+
+        .header-title {
+            color: #2e7d32;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px #ffffff, 4px 4px 0px #e8f5e9;
+        }
+
+        /* Roulette Styling */
+        .roulette-wrapper {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 20px auto;
+        }
+
+        #roulette-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 6px solid #558b2f;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 50px;
+            z-index: 10;
+            filter: drop-shadow(0 4px 2px rgba(0,0,0,0.2));
+        }
+
+        /* Buttons */
+        .spin-button {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 15px 60px;
+            font-size: 1.8rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #e65100;
+            transition: all 0.1s;
+            margin-top: 20px;
+        }
+
+        .spin-button:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #e65100;
+        }
+
+        .spin-button:disabled {
+            background: #ccc;
+            box-shadow: 0 8px 0 #999;
+            cursor: not-allowed;
+        }
+
+        /* Result Modal */
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            border: 5px solid #8bc34a;
+            max-width: 80%;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .clover-decoration {
+            position: absolute;
+            width: 40px;
+            opacity: 0.3;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- Decoration Clovers -->
+        <svg class="clover-decoration" style="top: 10%; left: 5%; transform: rotate(15deg);" viewBox="0 0 24 24" fill="#8bc34a"><path d="M12,2C10.5,2,9.2,3,8.4,4.3C7.6,3,6.3,2,4.8,2C2.7,2,1,3.7,1,5.8c0,2.1,1.1,3.9,2.8,4.9C2.1,11.6,1,13.4,1,15.5 C1,17.6,2.7,19.3,4.8,19.3c1.5,0,2.8-1,3.6-2.3c0.8,1.3,2.1,2.3,3.6,2.3c1.5,0,2.8-1,3.6-2.3c0.8,1.3,2.1,2.3,3.6,2.3 c2.1,0,3.8-1.7,3.8-3.8c0-2.1-1.1-3.9-2.8-4.9c1.7-1,2.8-2.8,2.8-4.9c0-2.1-1.7-3.8-3.8-3.8c-1.5,0-2.8,1-3.6,2.3 C14.8,3,13.5,2,12,2z"/></svg>
+        <svg class="clover-decoration" style="bottom: 15%; right: 5%; transform: rotate(-20deg);" viewBox="0 0 24 24" fill="#8bc34a"><path d="M12,2C10.5,2,9.2,3,8.4,4.3C7.6,3,6.3,2,4.8,2C2.7,2,1,3.7,1,5.8c0,2.1,1.1,3.9,2.8,4.9C2.1,11.6,1,13.4,1,15.5 C1,17.6,2.7,19.3,4.8,19.3c1.5,0,2.8-1,3.6-2.3c0.8,1.3,2.1,2.3,3.6,2.3c1.5,0,2.8-1,3.6-2.3c0.8,1.3,2.1,2.3,3.6,2.3 c2.1,0,3.8-1.7,3.8-3.8c0-2.1-1.1-3.9-2.8-4.9c1.7-1,2.8-2.8,2.8-4.9c0-2.1-1.7-3.8-3.8-3.8c-1.5,0-2.8,1-3.6,2.3 C14.8,3,13.5,2,12,2z"/></svg>
+
+        <h1 class="header-title">행운을 잡아줘!</h1>
+        <p class="text-gray-500 mb-4">태블릿을 눌러 룰렛을 돌려보세요!</p>
+
+        <div class="roulette-wrapper">
+            <!-- Pointer -->
+            <svg class="pointer" viewBox="0 0 40 50">
+                <path d="M20 50 L0 10 Q0 0 20 0 Q40 0 40 10 Z" fill="#e91e63" />
+                <circle cx="20" cy="15" r="5" fill="white" />
+            </svg>
+            <canvas id="roulette-canvas" width="400" height="400"></canvas>
+        </div>
+
+        <button id="spin-btn" class="spin-button">돌리기</button>
+
+        <div class="mt-8 flex justify-center space-x-4 opacity-80">
+            <div class="bg-green-100 p-2 rounded-lg text-sm">🍀 행운: 키링 증정</div>
+            <div class="bg-orange-100 p-2 rounded-lg text-sm">🍃 다음 기회에!</div>
+        </div>
+    </div>
+
+    <!-- Modal for Result -->
+    <div id="result-modal">
+        <div class="modal-content">
+            <div id="modal-char-box"></div>
+            <h2 id="result-text" class="text-3xl mb-4"></h2>
+            <button onclick="closeModal()" class="bg-green-500 text-white px-8 py-2 rounded-full text-xl shadow-md">확인</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('roulette-canvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spin-btn');
+        const modal = document.getElementById('result-modal');
+        const resultText = document.getElementById('result-text');
+        const modalCharBox = document.getElementById('modal-char-box');
+
+        // Roulette Sectors (UI is same as original)
+        const sectors = [
+            { label: "행운", color: "#ffffff", textColor: "#2e7d32", isWin: true },
+            { label: "다음 기회에", color: "#c8e6c9", textColor: "#558b2f", isWin: false },
+            { label: "행운", color: "#ffffff", textColor: "#2e7d32", isWin: true },
+            { label: "다음 기회에", color: "#c8e6c9", textColor: "#558b2f", isWin: false },
+            { label: "행운", color: "#ffffff", textColor: "#2e7d32", isWin: true },
+            { label: "다음 기회에", color: "#c8e6c9", textColor: "#558b2f", isWin: false },
+            { label: "행운", color: "#ffffff", textColor: "#2e7d32", isWin: true },
+            { label: "다음 기회에", color: "#c8e6c9", textColor: "#558b2f", isWin: false }
+        ];
+
+        const totalSectors = sectors.length;
+        const arc = 2 * Math.PI / totalSectors;
+        let currentRotation = 0;
+
+        function drawRoulette() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            sectors.forEach((sector, i) => {
+                const angle = i * arc;
+                
+                // Draw Sector
+                ctx.beginPath();
+                ctx.fillStyle = sector.color;
+                ctx.moveTo(200, 200);
+                ctx.arc(200, 200, 190, angle, angle + arc);
+                ctx.lineTo(200, 200);
+                ctx.fill();
+                ctx.stroke();
+
+                // Draw Text
+                ctx.save();
+                ctx.translate(200, 200);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = sector.textColor;
+                ctx.font = "bold 24px 'Jua'";
+                ctx.fillText(sector.label, 170, 10);
+                
+                // Draw Clover Icon
+                if(sector.isWin) {
+                    ctx.font = "20px serif";
+                    ctx.fillText("🍀", 110, 12);
+                }
+                ctx.restore();
+            });
+
+            // Center circle
+            ctx.beginPath();
+            ctx.fillStyle = "#558b2f";
+            ctx.arc(200, 200, 15, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        function spin() {
+            spinBtn.disabled = true;
+            
+            // Logic for Probability (20% for 'Win')
+            const isWinningTurn = Math.random() < 0.20; // 0.2 means 20%
+            
+            // Filter winning and losing sector indices
+            const winningIndices = sectors.map((s, i) => s.isWin ? i : null).filter(i => i !== null);
+            const losingIndices = sectors.map((s, i) => !s.isWin ? i : null).filter(i => i !== null);
+            
+            // Pick a random sector within the chosen category
+            const targetIndices = isWinningTurn ? winningIndices : losingIndices;
+            const targetSectorIndex = targetIndices[Math.floor(Math.random() * targetIndices.length)];
+            
+            // Calculate rotation to land on the target sector at the top (270 degrees)
+            // Sector center angle in degrees: index * (360/total) + (360/total/2)
+            const sectorAngleSize = 360 / totalSectors;
+            const targetAngleInSector = Math.random() * (sectorAngleSize * 0.8) + (sectorAngleSize * 0.1); // Avoid landing on lines
+            const sectorStartAngle = targetSectorIndex * sectorAngleSize;
+            
+            // Current rotation setup
+            const extraSpins = 5; // Rotation counts
+            const currentBaseRotation = Math.ceil(currentRotation / 360) * 360;
+            
+            // Total rotation calculation: 
+            // Result angle = (270 - totalRotation) % 360
+            // We want (Result angle) to be within [sectorStartAngle, sectorStartAngle + sectorAngleSize]
+            const finalLandingAngle = sectorStartAngle + targetAngleInSector;
+            const neededRotation = (270 - finalLandingAngle + 360) % 360;
+            
+            currentRotation = currentBaseRotation + (extraSpins * 360) + neededRotation;
+            
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            // Show Result
+            setTimeout(() => {
+                showResult(sectors[targetSectorIndex].label);
+                spinBtn.disabled = false;
+            }, 4000);
+        }
+
+        function showResult(label) {
+            const isWin = label === "행운";
+            resultText.innerText = isWin ? "🎉 축하합니다! 행운 당첨!" : "🍃 다음 기회에 또 만나요!";
+            resultText.style.color = isWin ? "#2e7d32" : "#558b2f";
+            
+            // Character visuals
+            modalCharBox.innerHTML = isWin ? `
+                <svg width="100" height="100" viewBox="0 0 100 100" class="mx-auto mb-4">
+                    <circle cx="50" cy="55" r="40" fill="#a1887f"/>
+                    <circle cx="25" cy="25" r="15" fill="#a1887f"/>
+                    <circle cx="75" cy="25" r="15" fill="#a1887f"/>
+                    <circle cx="50" cy="65" r="10" fill="white" opacity="0.3"/>
+                    <circle cx="40" cy="50" r="3" fill="black"/> <circle cx="60" cy="50" r="3" fill="black"/>
+                </svg>
+            ` : `
+                <svg width="100" height="100" viewBox="0 0 100 100" class="mx-auto mb-4">
+                    <circle cx="50" cy="55" r="40" fill="#eeeeee"/>
+                    <path d="M20 30 L40 30 L30 10 Z" fill="#eeeeee"/>
+                    <path d="M80 30 L60 30 L70 10 Z" fill="#eeeeee"/>
+                    <circle cx="40" cy="55" r="2" fill="black"/> <circle cx="60" cy="55" r="2" fill="black"/>
+                    <path d="M45 65 Q50 70 55 65" stroke="black" fill="transparent"/>
+                </svg>
+            `;
+            
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        spinBtn.addEventListener('click', spin);
+        drawRoulette();
+    </script>
+</body>
+</html>
